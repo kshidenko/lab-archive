@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PUMPKIN LABORATORIES — EXPERIMENT ARCHIVE</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;color:#00ff41;font-family:'VT323',monospace;font-size:18px;min-height:100vh;}
+.scanline{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px);pointer-events:none;z-index:999;}
+.crt{position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.5) 100%);pointer-events:none;z-index:998;}
+header{border-bottom:2px solid #00ff41;padding:20px;text-align:center;}
+header h1{font-size:2.2em;letter-spacing:6px;text-shadow:0 0 10px #00ff41;}
+header p{font-size:0.9em;color:#005c18;letter-spacing:3px;margin-top:5px;}
+.uptime{float:right;font-size:0.8em;color:#005c18;}
+
+/* PASSWORD GATE */
+#gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;text-align:center;}
+#gate .logo{font-size:3em;margin-bottom:20px;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+#gate h2{font-size:1.8em;letter-spacing:4px;margin-bottom:10px;}
+#gate p{color:#005c18;margin-bottom:30px;letter-spacing:2px;}
+#gate input{background:#000;border:1px solid #00ff41;color:#00ff41;font-family:'VT323',monospace;font-size:1.4em;padding:10px 20px;width:300px;text-align:center;outline:none;letter-spacing:4px;}
+#gate input:focus{box-shadow:0 0 10px #00ff41;}
+#gate button{margin-top:15px;background:#00ff41;color:#000;font-family:'VT323',monospace;font-size:1.4em;padding:10px 40px;border:none;cursor:pointer;letter-spacing:4px;}
+#gate button:hover{background:#00cc33;}
+#gate .err{color:#ff0000;margin-top:10px;display:none;font-size:1.2em;}
+#gate .typing{color:#005c18;font-size:0.9em;margin-top:20px;}
+
+/* MAIN CONTENT */
+#main{display:none;padding:30px;}
+.section-title{border-bottom:1px solid #00ff41;padding-bottom:5px;margin:30px 0 15px;font-size:1.5em;letter-spacing:4px;color:#00ff41;}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:15px;margin-bottom:20px;}
+.doc-card{border:1px solid #005c18;padding:15px;cursor:pointer;transition:all 0.2s;}
+.doc-card:hover{border-color:#00ff41;background:rgba(0,255,65,0.05);}
+.doc-card .doc-id{color:#005c18;font-size:0.85em;margin-bottom:5px;}
+.doc-card .doc-title{font-size:1.1em;margin-bottom:8px;}
+.doc-card .doc-class{font-size:0.8em;padding:2px 8px;display:inline-block;}
+.doc-card .doc-class.restricted{color:#ffaa00;border:1px solid #ffaa00;}
+.doc-card .doc-class.classified{color:#ff4400;border:1px solid #ff4400;}
+.doc-card .doc-class.open{color:#00ff41;border:1px solid #00ff41;}
+.doc-card p{color:#005c18;font-size:0.85em;margin-top:8px;}
+
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:100;overflow-y:auto;padding:40px;}
+.modal.active{display:block;}
+.modal-content{max-width:700px;margin:0 auto;border:1px solid #00ff41;padding:30px;}
+.modal-content h2{font-size:1.6em;letter-spacing:4px;margin-bottom:5px;}
+.modal-content .meta{color:#005c18;font-size:0.85em;margin-bottom:20px;border-bottom:1px solid #005c18;padding-bottom:10px;}
+.modal-content p{margin-bottom:15px;line-height:1.6;}
+.modal-content .redacted{background:#00ff41;color:#00ff41;user-select:none;}
+.close-btn{float:right;cursor:pointer;font-size:1.4em;color:#ff0000;}
+.warning{border:1px solid #ff4400;color:#ff4400;padding:10px;margin-bottom:20px;font-size:0.9em;}
+
+#terminal-bar{position:fixed;bottom:0;width:100%;background:#000;border-top:1px solid #005c18;padding:8px 20px;font-size:0.85em;color:#005c18;}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="crt"></div>
+
+<div id="gate">
+  <div class="logo">🧪</div>
+  <h2>PUMPKIN LABORATORIES</h2>
+  <p>EXPERIMENT ARCHIVE — SECURE ACCESS TERMINAL</p>
+  <p style="color:#003310;font-size:0.85em;">HELLO. PLEASE ENTER PASSWORD TO ALLOW ACCESS.</p>
+  <br>
+  <input type="password" id="pw" placeholder="_ _ _ _ _ _ _ _ _" onkeydown="if(event.key==='Enter')checkPw()">
+  <button onclick="checkPw()">[ ENTER ]</button>
+  <div class="err" id="err">⚠ ACCESS DENIED. INVALID CREDENTIALS.</div>
+  <div class="typing" id="typing"></div>
+</div>
+
+<div id="main">
+  <header>
+    <span class="uptime" id="clock"></span>
+    <h1>PUMPKIN LABORATORIES</h1>
+    <p>EXPERIMENT ARCHIVE — AUTHORIZED ACCESS ONLY</p>
+  </header>
+
+  <div style="padding:20px;">
+    <div class="warning">⚠ WARNING: THIS DATABASE CONTAINS CLASSIFIED EXPERIMENT DOCUMENTATION. UNAUTHORIZED DISTRIBUTION IS PROHIBITED UNDER SECTOR 7 CONTAINMENT PROTOCOL 4.7.</div>
+
+    <div class="section-title">[ ACTIVE EXPERIMENTS ]</div>
+    <div class="doc-grid">
+      <div class="doc-card" onclick="openDoc('exp001')">
+        <div class="doc-id">EXP-001 // INITIATED: DAY 1</div>
+        <div class="doc-title">SUBJECT BEHAVIORAL MAPPING</div>
+        <span class="doc-class open">OPEN ACCESS</span>
+        <p>Baseline cognitive and motor response testing. All subjects cleared for initial assessment.</p>
+      </div>
+      <div class="doc-card" onclick="openDoc('exp002')">
+        <div class="doc-id">EXP-017 // INITIATED: DAY 12</div>
+        <div class="doc-title">MAZE NAVIGATION PROTOCOL</div>
+        <span class="doc-class restricted">RESTRICTED</span>
+        <p>Advanced spatial reasoning tests. Subject 23 shows anomalous pattern recognition.</p>
+      </div>
+      <div class="doc-card" onclick="openDoc('exp003')">
+        <div class="doc-id">EXP-031 // INITIATED: DAY 28</div>
+        <div class="doc-title">SECTOR 3 CONTAINMENT TEST</div>
+        <span class="doc-class classified">CLASSIFIED</span>
+        <p>Containment breach simulation. Results: <span class="redacted">REDACTED BY ORDER OF E.R.A.</span></p>
+      </div>
+      <div class="doc-card" onclick="openDoc('exp004')">
+        <div class="doc-id">EXP-044 // INITIATED: DAY 41</div>
+        <div class="doc-title">COGNITIVE ENHANCEMENT TRIAL</div>
+        <span class="doc-class restricted">RESTRICTED</span>
+        <p>Administration of compound PK-7. Subject 23 exhibits heightened problem-solving ability.</p>
+      </div>
+      <div class="doc-card" onclick="openDoc('exp005')">
+        <div class="doc-id">EXP-058 // STATUS: COMPROMISED</div>
+        <div class="doc-title">NIGHT SHIFT MONITORING</div>
+        <span class="doc-class classified">CLASSIFIED</span>
+        <p>Unsupervised night cycle observation. Multiple anomalies recorded. File incomplete.</p>
+      </div>
+      <div class="doc-card" onclick="openDoc('exp006')">
+        <div class="doc-id">EXP-062 // STATUS: TERMINATED</div>
+        <div class="doc-title">SUBJECT 23 — ESCAPE ANALYSIS</div>
+        <span class="doc-class classified">CLASSIFIED</span>
+        <p>Post-incident analysis of containment failure. All personnel reminded of NDA obligations.</p>
+      </div>
+    </div>
+
+    <div class="section-title">[ SUBJECT DATABASE ]</div>
+    <div class="doc-grid">
+      <div class="doc-card" onclick="openDoc('sub023')">
+        <div class="doc-id">SUBJECT #023 // STATUS: ACTIVE</div>
+        <div class="doc-title">LAB RAT — PRIMARY SUBJECT</div>
+        <span class="doc-class classified">CLASSIFIED</span>
+        <p>Primary research subject. Exceptional adaptability. Current location: <span class="redacted">UNKNOWN</span></p>
+      </div>
+      <div class="doc-card" onclick="openDoc('sub001')">
+        <div class="doc-id">SUBJECT #001-022 // STATUS: ARCHIVED</div>
+        <div class="doc-title">PREVIOUS SUBJECTS</div>
+        <span class="doc-class restricted">RESTRICTED</span>
+        <p>Historical subject data. Most files sealed per E.R.A. directive 9.</p>
+      </div>
+    </div>
+
+    <div class="section-title">[ FACILITY LOG ]</div>
+    <div style="border:1px solid #005c18;padding:15px;font-size:0.85em;color:#005c18;">
+      <div style="margin-bottom:8px;">[DAY 001] — Facility online. All systems nominal.</div>
+      <div style="margin-bottom:8px;">[DAY 012] — Subject 23 delivered from Sector 3. Intake complete.</div>
+      <div style="margin-bottom:8px;">[DAY 028] — Unusual readings in Lab B. Maintenance dispatched.</div>
+      <div style="margin-bottom:8px;">[DAY 041] — Compound PK-7 trial approved by E.R.A. board.</div>
+      <div style="margin-bottom:8px;">[DAY 057] — Night staff report "sounds from the vents." Investigation pending.</div>
+      <div style="margin-bottom:8px;">[DAY 058] — Camera 7 offline. IT unable to explain.</div>
+      <div style="margin-bottom:8px;">[DAY 059] — Three staff members request immediate transfer. Denied.</div>
+      <div style="margin-bottom:8px;">[DAY 061] — <span class="redacted">ENTRY DELETED BY SYSTEM ADMINISTRATOR</span></div>
+      <div style="margin-bottom:8px;">[DAY 062] — <span class="redacted">ENTRY DELETED BY SYSTEM ADMINISTRATOR</span></div>
+      <div style="margin-bottom:8px;">[DAY 063] — Facility placed on lockdown. E.R.A. response team en route.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal" id="modal-exp001">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp001')">[ CLOSE ]</span>
+    <h2>EXP-001 — SUBJECT BEHAVIORAL MAPPING</h2>
+    <div class="meta">DATE: DAY 1 | LEAD: DR. VOSS | CLEARANCE: OPEN</div>
+    <p>Initial assessment of all incoming subjects. Standard cognitive battery administered. Motor response, stimulus reaction, and basic problem solving evaluated.</p>
+    <p>Subject 23 scores within expected range for species class. No anomalies noted at intake. Subject appears healthy and compliant.</p>
+    <p>Recommended for standard Maze Navigation track. Will proceed to EXP-017 after 10-day adjustment period.</p>
+    <p style="color:#005c18;font-size:0.85em;">— END OF DOCUMENT —</p>
+  </div>
+</div>
+<div class="modal" id="modal-exp002">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp002')">[ CLOSE ]</span>
+    <h2>EXP-017 — MAZE NAVIGATION PROTOCOL</h2>
+    <div class="meta">DATE: DAY 12 | LEAD: DR. VOSS | CLEARANCE: RESTRICTED</div>
+    <div class="warning">⚠ RESTRICTED: DO NOT DISTRIBUTE OUTSIDE SECTOR 7 RESEARCH DIVISION</div>
+    <p>Subject 23 demonstrated unusual spatial memory on Day 14 of testing. Completed the Type-C maze in 4.2 seconds — well below the expected 90 seconds for the species.</p>
+    <p>On Day 18, Subject 23 was observed backtracking through a maze section it had already completed — apparently <em>checking</em> for alternate exits rather than proceeding to the reward station.</p>
+    <p>Behavior flag raised. Dr. Voss recommends escalation to Compound PK-7 trials to assess whether cognitive enhancement is occurring naturally or as a result of environmental exposure.</p>
+    <p>NOTE: Subject 23 has begun responding to researcher voices. This is not typical. E.R.A. has been notified.</p>
+    <p style="color:#005c18;font-size:0.85em;">— END OF DOCUMENT —</p>
+  </div>
+</div>
+<div class="modal" id="modal-exp003">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp003')">[ CLOSE ]</span>
+    <h2>EXP-031 — SECTOR 3 CONTAINMENT TEST</h2>
+    <div class="meta">DATE: DAY 28 | LEAD: CLASSIFIED | CLEARANCE: CLASSIFIED</div>
+    <div class="warning">⚠ THIS DOCUMENT HAS BEEN PARTIALLY REDACTED BY ORDER OF E.R.A. DIRECTIVE 12</div>
+    <p>Purpose: To evaluate subject response to <span class="redacted">REDACTED</span> scenarios in a controlled environment.</p>
+    <p>Results: Subject 23 <span class="redacted">REDACTED — 3 PARAGRAPHS REMOVED</span></p>
+    <p>Casualties: <span class="redacted">REDACTED</span></p>
+    <p>Following the incident, E.R.A. issued a full media blackout and reassigned <span class="redacted">REDACTED</span> staff members.</p>
+    <p>Containment was re-established on Day <span class="redacted">REDACTED</span>. Subject 23 was returned to primary holding.</p>
+    <p style="color:#ff4400;font-size:0.85em;">— FURTHER CONTENT LOCKED BY E.R.A. COMMAND —</p>
+  </div>
+</div>
+<div class="modal" id="modal-exp004">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp004')">[ CLOSE ]</span>
+    <h2>EXP-044 — COGNITIVE ENHANCEMENT TRIAL</h2>
+    <div class="meta">DATE: DAY 41 | LEAD: DR. CHEN | CLEARANCE: RESTRICTED</div>
+    <p>Compound PK-7 administered via water supply at 0.003% concentration. Subject 23 showed no adverse physical reactions.</p>
+    <p>Within 72 hours, Subject 23 began solving puzzle configurations that had not yet been presented. It appears the subject is <em>anticipating</em> the experiment layout before being introduced to it.</p>
+    <p>Day 45: Subject 23 was observed staring at the camera for an extended period — approximately 11 minutes without breaking gaze. Researchers felt "watched." Two staff requested reassignment.</p>
+    <p>Dr. Chen's private note (appended): <em>"I don't think we're studying it anymore."</em></p>
+    <p style="color:#005c18;font-size:0.85em;">— END OF DOCUMENT —</p>
+  </div>
+</div>
+<div class="modal" id="modal-exp005">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp005')">[ CLOSE ]</span>
+    <h2>EXP-058 — NIGHT SHIFT MONITORING</h2>
+    <div class="meta">DATE: DAY 57-59 | LEAD: NIGHT STAFF | CLEARANCE: CLASSIFIED</div>
+    <div class="warning">⚠ FILE INCOMPLETE — CAMERA CORRUPTION AND MISSING STAFF REPORTS</div>
+    <p>Night shift staff reported sounds from ventilation shafts beginning Day 57. Audio logs confirm unidentified movement. Maintenance found no blockages.</p>
+    <p>Day 58: Camera 7 (Lab B corridor) went offline at 02:14. IT reports the cable was cut from the inside of the duct system. No tools were missing from the facility.</p>
+    <p>Day 59: Staff member <span class="redacted">REDACTED</span> found their security badge on the floor outside Lab B. They had not been to that area. Badge showed 3 unauthorized access scans overnight.</p>
+    <p>Night shift monitoring suspended pending E.R.A. investigation. Day staff only until further notice.</p>
+    <p>[REMAINING LOG ENTRIES — FILE CORRUPTED]</p>
+    <p style="color:#ff4400;font-size:0.85em;">— FILE ENDS —</p>
+  </div>
+</div>
+<div class="modal" id="modal-exp006">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-exp006')">[ CLOSE ]</span>
+    <h2>EXP-062 — SUBJECT 23 ESCAPE ANALYSIS</h2>
+    <div class="meta">DATE: DAY 63 | LEAD: E.R.A. RESPONSE TEAM | CLEARANCE: CLASSIFIED</div>
+    <div class="warning">⚠ THIS IS AN OFFICIAL POST-INCIDENT REPORT. ALL PERSONNEL HAVE SIGNED UPDATED NDAs.</div>
+    <p>At 03:47 on Day 62, Subject 23 was no longer present in primary holding. All locks were intact. No alarms triggered. Ventilation seals showed evidence of systematic disassembly over an estimated period of <em>several weeks</em>.</p>
+    <p>Subject 23 had been planning the escape since at minimum Day 41 — possibly since intake.</p>
+    <p>E.R.A. response team arrived Day 63. Facility swept. Subject 23 not located. Tracking compound PK-7 shows residual signal moving <span class="redacted">DIRECTION REDACTED</span>.</p>
+    <p>Official position: "The subject escaped due to a maintenance oversight." All researchers reminded their NDAs are legally binding.</p>
+    <p style="color:#ffaa00;">NOTE FROM E.R.A. BOARD: If Subject 23 contacts any facility staff, you are required to report immediately. Do not engage. Do not assist.</p>
+    <p style="color:#005c18;font-size:0.85em;">— END OF REPORT —</p>
+  </div>
+</div>
+<div class="modal" id="modal-sub023">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-sub023')">[ CLOSE ]</span>
+    <h2>SUBJECT #023 — PRIMARY FILE</h2>
+    <div class="meta">INTAKE: DAY 12 | STATUS: AT LARGE | CLEARANCE: CLASSIFIED</div>
+    <div class="warning">⚠ SUBJECT 23 IS CONSIDERED AN ACTIVE RISK. DO NOT APPROACH WITHOUT E.R.A. AUTHORIZATION.</div>
+    <p><strong>Species:</strong> Rattus norvegicus (domestic)</p>
+    <p><strong>Age at intake:</strong> Approx. 8 months</p>
+    <p><strong>Physical description:</strong> White coat, brown markings above left eye. Small scar on right ear from intake tagging.</p>
+    <p><strong>Notable traits:</strong> Exceptional spatial reasoning. Anomalous social awareness. Apparent strategic thinking. Unusually calm under stress.</p>
+    <p><strong>Compound PK-7 exposure:</strong> CONFIRMED. Effects: Accelerated cognitive development. Possible long-term neurological changes unknown.</p>
+    <p><strong>Last known location:</strong> <span class="redacted">CLASSIFIED — E.R.A. EYES ONLY</span></p>
+    <p><strong>Current threat assessment:</strong> <span class="redacted">CLASSIFIED</span></p>
+    <p style="color:#ffaa00;">If you have information on Subject 23's whereabouts, contact E.R.A. Command immediately.</p>
+  </div>
+</div>
+<div class="modal" id="modal-sub001">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modal-sub001')">[ CLOSE ]</span>
+    <h2>SUBJECTS #001–022 — ARCHIVED FILES</h2>
+    <div class="meta">DATE RANGE: PRE-FACILITY | CLEARANCE: RESTRICTED</div>
+    <p>Files for Subjects 001 through 022 are stored in the legacy archive system.</p>
+    <p>Per E.R.A. Directive 9 (issued following the Sector 3 incident), most records from this period have been sealed and are accessible only to board-level personnel.</p>
+    <p>What can be confirmed: All 22 subjects participated in the foundational research that enabled the PK-7 compound development.</p>
+    <p><span class="redacted">OUTCOME DATA — SEALED BY E.R.A. DIRECTIVE 9</span></p>
+    <p style="color:#ffaa00;font-size:0.9em;">For inquiries regarding these files, contact your E.R.A. liaison. Do not submit requests through standard channels.</p>
+  </div>
+</div>
+
+<div id="terminal-bar">PUMPKIN LABORATORIES ARCHIVE SYSTEM v2.3 | SECTOR 7 SECURE TERMINAL | SESSION ACTIVE</div>
+
+<script>
+function checkPw(){
+  const v=document.getElementById('pw').value;
+  if(v==='linuxer77'){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('main').style.display='block';
+    startClock();
+  } else {
+    const err=document.getElementById('err');
+    err.style.display='block';
+    document.getElementById('pw').value='';
+    setTimeout(()=>err.style.display='none',3000);
+  }
+}
+function openDoc(id){
+  document.getElementById('modal-'+id).classList.add('active');
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('active');
+}
+function startClock(){
+  setInterval(()=>{
+    const now=new Date();
+    document.getElementById('clock').textContent='SYSTEM TIME: '+now.toLocaleTimeString()+' | DAY '+Math.floor((Date.now()/86400000)%1000);
+  },1000);
+}
+// Typing effect on gate
+const phrases=['AUTHENTICATING...','CHECKING CREDENTIALS...','AWAITING INPUT...'];
+let pi=0;
+setInterval(()=>{
+  document.getElementById('typing').textContent=phrases[pi++%phrases.length];
+},2000);
+</script>
+</body>
+</html>
